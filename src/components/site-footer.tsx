@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
+import { FaDev, FaGithub, FaInstagram, FaLinkedin, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { Rss } from "lucide-react";
 import { cacheLife } from "next/cache";
 import { nav, site, socials } from "@/portfolio";
@@ -32,6 +32,9 @@ export function SiteFooter() {
           {[
             { href: socials.github, label: "GitHub", Icon: FaGithub },
             { href: socials.linkedin, label: "LinkedIn", Icon: FaLinkedin },
+            { href: socials.youtube, label: "YouTube", Icon: FaYoutube },
+            { href: socials.devto, label: "DEV", Icon: FaDev },
+            { href: socials.instagram, label: "Instagram", Icon: FaInstagram },
             ...(socials.x ? [{ href: socials.x, label: "X", Icon: FaXTwitter }] : []),
           ].map(({ href, label, Icon }) => (
             <a

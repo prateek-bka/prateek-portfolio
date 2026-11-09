@@ -45,6 +45,9 @@ export const socials = {
   github: "https://github.com/prateek-bka",
   linkedin: "https://www.linkedin.com/in/prateek-bka",
   x: "",
+  youtube: "https://www.youtube.com/@prateek.agrawal",
+  instagram: "https://www.instagram.com/prateek.agrawal.ai/",
+  devto: "https://dev.to/prateekbka",
 };
 
 export const stats = [

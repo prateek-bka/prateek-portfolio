@@ -21,6 +21,8 @@ export async function GET() {
     `- [Resume](${site.url}/resume)`,
     `- [GitHub](${socials.github})`,
     `- [LinkedIn](${socials.linkedin})`,
+    `- [YouTube](${socials.youtube})`,
+    `- [DEV](${socials.devto})`,
   ].join("\n");
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

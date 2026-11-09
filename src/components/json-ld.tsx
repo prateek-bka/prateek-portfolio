@@ -1,6 +1,6 @@
 import { certifications, education, experience, hero, site, socials } from "@/portfolio";
 
-export const sameAs = [socials.linkedin, socials.github, socials.x].filter((u) => u && !u.includes("TODO"));
+export const sameAs = [socials.linkedin, socials.github, socials.youtube, socials.devto, socials.instagram, socials.x].filter((u) => u && !u.includes("TODO"));
 
 export const person = {
   "@type": "Person",
