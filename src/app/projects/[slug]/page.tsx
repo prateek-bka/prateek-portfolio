@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { JsonLd, person } from "@/components/json-ld";
 import { ProjectCard } from "@/components/home/sections";
+import { formatDate, getPosts } from "@/lib/blog";
 
 export function generateStaticParams() {
   return projects.map((p) => ({ slug: p.slug }));
@@ -41,6 +42,7 @@ async function Project({ params }: { params: PageProps<"/projects/[slug]">["para
   const p = projects.find((x) => x.slug === slug);
   if (!p) notFound();
   const others = projects.filter((x) => x.slug !== slug).slice(0, 3);
+  const related = p.posts?.length ? (await getPosts()).filter((post) => p.posts!.includes(post.slug)) : [];
 
   const blocks = [
     { icon: Target, title: "The problem", items: [p.problem] },
@@ -114,6 +116,23 @@ async function Project({ params }: { params: PageProps<"/projects/[slug]">["para
             </Reveal>
           ))}
         </div>
+
+        {related.length > 0 && (
+          <>
+            <h2 className="mt-20 mb-6 font-display text-2xl font-semibold">Related reading</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              {related.map((post) => (
+                <Link key={post.slug} href={`/blog/${post.slug}`} className="group rounded-2xl border border-border p-6 transition hover:border-primary">
+                  <p className="text-xs text-muted-foreground">
+                    {formatDate(post.date)} · {post.readingMinutes} min read
+                  </p>
+                  <h3 className="mt-2 font-display text-lg font-semibold group-hover:text-primary">{post.title}</h3>
+                  <p className="mt-2 line-clamp-2 text-sm text-foreground/75">{post.description}</p>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
 
         <h2 className="mt-20 mb-6 font-display text-2xl font-semibold">More projects</h2>
         <div className="grid gap-5 md:grid-cols-3">

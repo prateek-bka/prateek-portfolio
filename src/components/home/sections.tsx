@@ -199,7 +199,11 @@ export function FeaturedProjects() {
     >
       <div className="grid gap-5 md:grid-cols-6">
         {featured.map((p, i) => (
-          <Reveal key={p.slug} delay={i * 0.08} className={i === 0 ? "md:col-span-4" : i === 1 ? "md:col-span-2" : "md:col-span-3"}>
+          <Reveal
+            key={p.slug}
+            delay={i * 0.08}
+            className={i === 0 ? "md:col-span-4" : i === 1 ? "md:col-span-2" : i === featured.length - 1 && (featured.length - 2) % 2 === 1 ? "md:col-span-6" : "md:col-span-3"}
+          >
             <ProjectCard p={p} large={i === 0} />
           </Reveal>
         ))}

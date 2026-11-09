@@ -194,6 +194,8 @@ export type Project = {
   link?: string;
   repo?: string;
   featured?: boolean;
+  // Blog slugs shown as "Related reading" on the project page (unpublished ones are skipped).
+  posts?: string[];
   // Accent for the card glow — any two CSS colours.
   gradient: [string, string];
 };
@@ -263,6 +265,31 @@ export const allProjects: Project[] = [
     gradient: ["#f59e0b", "#ec4899"],
   },
   {
+    slug: "inkwire",
+    name: "Inkwire",
+    domain: "AI content and learning tools",
+    tagline: "Researches AI news daily, scores it, and drafts posts for human review",
+    description:
+      "A private AI pipeline that reads the day's AI news, scores what matters, and drafts articles, LinkedIn and X posts and carousels — nothing publishes without my approval.",
+    problem: "Staying current on AI and posting regularly took hours of reading and writing every day.",
+    architecture: [
+      "Daily research from news feeds and web search",
+      "LLM relevance scoring against a fixed rubric",
+      "Ideas, explainers, blog, LinkedIn and X drafts, plus carousels",
+      "Human approval before anything publishes",
+      "Learning path with spaced review",
+      "Every AI call traced in Langfuse",
+    ],
+    results: [
+      "Daily research runs at under half a cent each",
+      "12 older articles imported and polished",
+      "Publishes straight to this site's blog",
+    ],
+    tech: ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "DeepSeek", "Tavily", "Langfuse"],
+    featured: true,
+    gradient: ["#6366f1", "#22d3ee"],
+  },
+  {
     slug: "industrial-ai-platform",
     name: "Industrial AI Platform",
     domain: "Mining, food & process industries",
@@ -306,10 +333,41 @@ export const allProjects: Project[] = [
       "Caddy with one site file per project, automatic HTTPS",
       "Per-project folder, .env, Postgres role and memory limit",
       "Restricted deploy keys — each repo can only deploy itself",
+      "LLM tracing for every AI call: self-hosted Langfuse (ClickHouse, Redis, MinIO) on the same VM",
     ],
-    results: ["Several production and test apps on one VM — including this site"],
-    tech: ["Linux", "Docker", "Caddy", "PostgreSQL", "GitHub Actions"],
+    results: [
+      "Several production and test apps on one VM — including this site",
+      "AI tracing added for about 1.2 GB of memory on a 12 GB VM, after tuning it down from a 5 GB worst case",
+    ],
+    tech: ["Linux", "Docker", "Caddy", "PostgreSQL", "GitHub Actions", "Langfuse", "ClickHouse"],
+    posts: ["self-hosting-langfuse-v4-arm-memory-traps"],
     gradient: ["#22d3ee", "#8b5cf6"],
+  },
+  {
+    slug: "self-hosted-llm-observability",
+    name: "Self-hosted LLM Observability",
+    domain: "LLMOps / AI platform",
+    tagline: "Langfuse v4 on a 2-core ARM VM: every AI call traced with tokens, cost and latency",
+    description:
+      "Self-hosted Langfuse tracing every model call my AI pipelines make — tokens, cost, latency, prompt and output — on the same small VM as the apps it watches.",
+    problem:
+      "AI pipelines were a black box: no way to see what each model call cost, how long it took, or why an output came back wrong.",
+    architecture: [
+      "Langfuse web and worker, with ClickHouse for traces, a Redis queue and MinIO storage",
+      "Shared Postgres for settings and users",
+      "OpenTelemetry SDK in the app, one trace per job",
+      "Behind Caddy with automatic HTTPS, sign-up locked",
+      "A pricing table so cost appears per call",
+    ],
+    results: [
+      "Every model call traced with tokens, cost and latency",
+      "Under half a cent per daily research run",
+      "Idle memory brought down to about 1.2 GB",
+      "Lost traces recovered by replaying stored raw batches",
+    ],
+    tech: ["Langfuse", "ClickHouse", "OpenTelemetry", "Docker", "Caddy", "TypeScript"],
+    posts: ["self-hosting-langfuse-v4-arm-memory-traps", "self-hosted-langfuse-upgrade-path-2026"],
+    gradient: ["#f59e0b", "#ef4444"],
   },
   {
     slug: "food-ordering-microservices",
