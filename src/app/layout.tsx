@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { site } from "@/portfolio";
@@ -6,6 +7,7 @@ import { ThemeProvider } from "@/components/theme";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CommandMenu } from "@/components/command-menu";
+import { AnalyticsEvents } from "@/components/analytics-events";
 import { JsonLd, person } from "@/components/json-ld";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -64,6 +66,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <SiteFooter />
           <CommandMenu />
+          <Suspense fallback={null}>
+            <AnalyticsEvents />
+          </Suspense>
         </ThemeProvider>
         <JsonLd
           data={{

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Copy, Loader2, Mail, Send } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { site, socials } from "@/portfolio";
+import { track } from "@/lib/events";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 
@@ -22,7 +23,10 @@ export function ContactForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
     }).catch(() => null);
-    if (res?.ok) return setState("sent");
+    if (res?.ok) {
+      track("contact_submit");
+      return setState("sent");
+    }
     setError((await res?.json().catch(() => null))?.error ?? "Something went wrong — please email me directly.");
     setState("error");
   }

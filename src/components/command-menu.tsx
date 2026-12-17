@@ -7,6 +7,7 @@ import { Command } from "cmdk";
 import { Command as CommandIcon, Copy, FileText, FolderGit2, Home, Mail, Moon, PenLine, Radio, Search, User } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { site, socials, projects } from "@/portfolio";
+import { track } from "@/lib/events";
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
@@ -18,16 +19,20 @@ export function CommandMenu() {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((o) => !o);
+        if (!open) track("command_menu");
       }
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      setOpen(true);
+      track("command_menu");
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener("open-command-menu", onOpen);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-command-menu", onOpen);
     };
-  }, []);
+  }, [open]);
 
   const run = (fn: () => void) => {
     setOpen(false);
