@@ -1,4 +1,4 @@
-import { COOKIE, MAX_AGE, makeToken, passwordMatches } from "@/lib/admin-auth";
+import { COOKIE, MAX_AGE, makeToken, checkOtp } from "@/lib/admin-auth";
 
 const fails = new Map<string, number[]>();
 const WINDOW_MS = 15 * 60 * 1000;
@@ -11,10 +11,10 @@ export async function POST(req: Request) {
   if (recent.length >= 5) return back("locked");
 
   const form = await req.formData().catch(() => null);
-  if (!passwordMatches(String(form?.get("password") ?? ""))) {
+  if (!checkOtp(String(form?.get("code") ?? "").trim())) {
     recent.push(now);
     fails.set(ip, recent);
-    return back("1");
+    return back("code");
   }
   return new Response(null, {
     status: 303,
