@@ -1,4 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export const COOKIE = "pa_admin";
 export const MAX_AGE = 60 * 60 * 24 * 14;
@@ -51,4 +54,9 @@ export function checkOtp(input: string): boolean {
   if (!timingSafeEqual(want, got)) return false;
   g.__otp = undefined;
   return true;
+}
+
+export async function requireAdmin(): Promise<void> {
+  await connection();
+  if (!validToken((await cookies()).get(COOKIE)?.value)) redirect("/admin/login");
 }

@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { connection } from "next/server";
-import { redirect } from "next/navigation";
 import { ArrowDownRight, ArrowUpRight, LogOut } from "lucide-react";
-import { COOKIE, validToken } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { RANGES, getAnalytics, type Kpi, type Named, type RangeKey } from "@/lib/analytics/queries";
 import { Button } from "@/components/ui/button";
+import { SearchPanel } from "./search-panel";
 
 export const metadata: Metadata = { title: "Analytics", robots: { index: false, follow: false } };
 
@@ -66,11 +64,12 @@ function Panel({ title, rows, className = "" }: { title: string; rows: Named[]; 
 }
 
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/analytics">["searchParams"] }) {
-  await connection();
-  if (!validToken((await cookies()).get(COOKIE)?.value)) redirect("/admin/login");
-  const param = (await searchParams).range;
+  await requireAdmin();
+  const params = await searchParams;
+  const param = params.range;
+  const suspect = params.suspect === "1";
   const key = (RANGES.find((r) => r.key === param)?.key ?? "30d") as RangeKey;
-  const data = await getAnalytics(key);
+  const data = await getAnalytics(key, suspect);
   const peak = Math.max(1, ...data.timeline.map((t) => t.views));
 
   return (
@@ -80,7 +79,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/ana
         <div className="flex items-center gap-2">
           {RANGES.map((r) => (
             <Button key={r.key} asChild size="sm" variant={r.key === key ? "brand" : "outline"}>
-              <Link href={`/admin/analytics?range=${r.key}`}>{r.label}</Link>
+              <Link href={`/admin/analytics?range=${r.key}${suspect ? "&suspect=1" : ""}`}>{r.label}</Link>
             </Button>
           ))}
           <form method="post" action="/api/admin/logout">
@@ -89,6 +88,16 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/ana
             </Button>
           </form>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <Link href="/admin/analytics/monthly" className="text-primary hover:underline">
+          Monthly report →
+        </Link>
+        <Link href={`/admin/analytics?range=${key}${suspect ? "" : "&suspect=1"}`} className="hover:text-foreground">
+          {suspect ? "✓ Including" : "Excluding"} suspected bot traffic
+          {data.suspectViews > 0 && ` (${data.suspectViews} page views)`}
+        </Link>
       </div>
 
       {!data.configured && (
@@ -127,6 +136,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/ana
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Panel title="Where visitors come from" rows={data.sources} />
+        <Panel title="Countries" rows={data.countries} />
+        <Panel title="States / regions" rows={data.regions} />
+        <Panel title="Cities" rows={data.cities} />
         <Panel title="Top pages" rows={data.pages} />
         <Panel title="Devices" rows={data.devices} />
         <Panel title="Projects" rows={data.projects} />
@@ -165,8 +177,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/ana
           </table>
         )}
       </section>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading Google Search…</p>}>
+        <SearchPanel />
+      </Suspense>
+
       <p className="text-xs text-muted-foreground">
-        Visitors are daily-unique (hashed, no cookies, no IPs stored); deltas compare with the previous period. Visit any
+        Locations use IP geolocation by DB-IP.com (CC BY 4.0); IPs are never stored. Visitors are daily-unique (hashed, no cookies, no IPs stored); deltas compare with the previous period. Visit any
         page with <code>?notrack=1</code> once to exclude your own browser.
       </p>
     </div>

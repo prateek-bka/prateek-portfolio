@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { Pool } from "pg";
+import { EMPTY_GEO, isDatacentre, lookupGeoBatch } from "./geo";
+import { runMaintenanceIfDue } from "./maintenance";
 
 export type SiteEvent = {
   event: string;
@@ -16,10 +18,12 @@ export type SiteEvent = {
   os: string;
 };
 
+export type QueuedEvent = SiteEvent & { ip: string };
+
 const g = globalThis as unknown as {
   __pool?: Pool;
   __schema?: Promise<void>;
-  __queue?: SiteEvent[];
+  __queue?: QueuedEvent[];
   __timer?: ReturnType<typeof setInterval>;
 };
 
@@ -42,7 +46,14 @@ export async function ready(): Promise<Pool | null> {
         source text, medium text, campaign text, referrer_host text,
         device text, browser text, os text
       );
-      CREATE INDEX IF NOT EXISTS site_events_at_idx ON site_events (occurred_at);`,
+      ALTER TABLE site_events ADD COLUMN IF NOT EXISTS country text, ADD COLUMN IF NOT EXISTS region text,
+        ADD COLUMN IF NOT EXISTS city text, ADD COLUMN IF NOT EXISTS is_suspect boolean NOT NULL DEFAULT false;
+      CREATE INDEX IF NOT EXISTS site_events_at_idx ON site_events (occurred_at);
+      CREATE TABLE IF NOT EXISTS site_stats_daily (
+        day date NOT NULL, dimension text NOT NULL, value text NOT NULL,
+        views int NOT NULL DEFAULT 0, visitors int NOT NULL DEFAULT 0, conversions int NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, dimension, value)
+      );`,
     )
     .then(() => undefined);
   try {
@@ -92,18 +103,25 @@ const queue = () => (g.__queue ??= []);
 
 export async function flushEvents(): Promise<void> {
   const q = queue();
+  void runMaintenanceIfDue();
   if (q.length === 0) return;
   const batch = q.splice(0, q.length);
   try {
     const db = await ready();
     if (!db) return;
-    const col = (k: keyof SiteEvent) => batch.map((e) => e[k]);
+    const geos = lookupGeoBatch([...new Set(batch.map((e) => e.ip))]);
+    const rows = batch.map((e) => {
+      const geo = geos.get(e.ip) ?? EMPTY_GEO;
+      return { ...e, ...geo, suspect: isDatacentre(geo) };
+    });
+    const col = (k: string) => rows.map((e) => (e as unknown as Record<string, unknown>)[k]);
     await db.query(
-      `INSERT INTO site_events (event, path, label, visitor, is_entry, source, medium, campaign, referrer_host, device, browser, os)
-       SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::boolean[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[])`,
+      `INSERT INTO site_events (event, path, label, visitor, is_entry, source, medium, campaign, referrer_host, device, browser, os, country, region, city, is_suspect)
+       SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::boolean[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::boolean[])`,
       [
-        col("event"), col("path"), col("label"), col("visitor"), col("isEntry"), col("source"),
-        col("medium"), col("campaign"), col("referrerHost"), col("device"), col("browser"), col("os"),
+        col("event"), col("path"), col("label"), col("visitor"), col("isEntry"), col("source"), col("medium"),
+        col("campaign"), col("referrerHost"), col("device"), col("browser"), col("os"), col("country"),
+        col("region"), col("city"), col("suspect"),
       ],
     );
   } catch (err) {
@@ -112,12 +130,12 @@ export async function flushEvents(): Promise<void> {
   }
 }
 
-export function enqueueEvent(event: SiteEvent): void {
+export function enqueueEvent(event: QueuedEvent): void {
   if (!process.env.DATABASE_URL) return;
   const q = queue();
   q.push(event);
   if (!g.__timer) {
-    g.__timer = setInterval(() => void flushEvents(), 30_000);
+    g.__timer = setInterval(() => void flushEvents(), 5 * 60_000);
     g.__timer.unref?.();
   }
   if (q.length >= 200) void flushEvents();

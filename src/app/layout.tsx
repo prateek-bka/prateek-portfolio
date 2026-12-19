@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CommandMenu } from "@/components/command-menu";
 import { AnalyticsEvents } from "@/components/analytics-events";
+import { DeferredAnalytics } from "@/components/deferred-analytics";
 import { JsonLd, person } from "@/components/json-ld";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <CommandMenu />
           <Suspense fallback={null}>
             <AnalyticsEvents />
+            <DeferredAnalytics />
           </Suspense>
         </ThemeProvider>
         <JsonLd

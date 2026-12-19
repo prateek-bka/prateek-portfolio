@@ -39,6 +39,7 @@ export async function POST(req: Request) {
       campaign: isEntry ? clip(body.utmCampaign, 120) : null,
       referrerHost: isEntry ? referrerHost : null,
       ...parseUserAgent(ua),
+      ip,
     });
   } catch {}
   return new Response(null, { status: 204 });
