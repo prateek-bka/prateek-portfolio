@@ -1,4 +1,4 @@
-import { pool } from "./db";
+import { ready } from "./db";
 
 // Raw events are kept ~6 months: the longest dashboard range (90 days) plus the equal previous
 // period it is compared with. Before older events are deleted, their daily totals are saved to
@@ -19,7 +19,7 @@ export async function runMaintenanceIfDue(): Promise<void> {
   const now = Date.now();
   if (g.__maintenanceAt && now - g.__maintenanceAt < EVERY_MS) return;
   g.__maintenanceAt = now;
-  const db = pool();
+  const db = await ready().catch(() => null);
   if (!db) return;
   const client = await db.connect().catch(() => null);
   if (!client) return;
